@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import { LayoutDashboard, LogOut, User as UserIcon } from 'lucide-react';
 
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth as useAppAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,13 +21,13 @@ import {
 import { Skeleton } from '../ui/skeleton';
 
 const UserNav = () => {
-  const { user, isAdmin, loading } = useAuth();
-  const auth = useAuth(); // It seems useAuth() is used for two things. Let's get the auth instance from our new hook.
+  const { user, isAdmin, loading } = useAppAuth();
+  const auth = useAuth();
   const router = useRouter();
 
   const handleLogout = async () => {
-    if (!auth.user) return; // check for user on the auth object
-    await signOut(auth.user.auth); // access auth from the user object
+    if (!auth) return;
+    await signOut(auth);
     router.push('/');
   };
 
