@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useUser, useFirestore } from '@/firebase';
-import { User } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
-import { useDoc } from '@/firebase/firestore/use-doc';
-import { useMemo } from 'react';
+import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
+import { User } from "firebase/auth";
+import { doc } from "firebase/firestore";
+import { useDoc } from "@/firebase/firestore/use-doc";
+import { useMemo } from "react";
 
 // This is a simplified hook that wraps the more complex one from the firebase provider.
 // You can add more app-specific logic here if needed.
@@ -19,15 +19,15 @@ export const useAuth = (): AuthContextType => {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
-  const adminRoleRef = useMemo(() => {
+  const adminRoleRef = useMemoFirebase(() => {
     if (!user || !firestore) return null;
-    return doc(firestore, 'roles_admin', user.uid);
+    return doc(firestore, "roles_admin", user.uid);
   }, [user, firestore]);
 
   const { data: adminRole, isLoading: isAdminLoading } = useDoc(adminRoleRef);
 
   const isAdmin = !!adminRole;
-  const loading = isUserLoading || isAdminLoading;
+  const loading = isUserLoading || (user && isAdminLoading);
 
   return { user, loading, isAdmin };
 };

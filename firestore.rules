@@ -185,7 +185,7 @@ service cloud.firestore {
      * @principle Secures the root of administrative trust. Only admins can manage other admins.
      */
     match /roles_admin/{userId} {
-      allow get: if isAdmin();
+      allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       allow create: if isAdmin();
       allow update: if isExistingAdmin();

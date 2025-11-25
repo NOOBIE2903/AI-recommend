@@ -16,14 +16,14 @@ export default function AdminPage() {
     }
   }, [user, loading, router]);
 
-  if (loading) {
+  if (loading || (!user && typeof window !== 'undefined')) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
-
+  
   if (!isAdmin) {
     return (
       <div className="flex flex-col h-[calc(100vh-4rem)] items-center justify-center text-center p-4">
