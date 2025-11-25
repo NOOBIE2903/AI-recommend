@@ -1,42 +1,34 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getProductById, type Product } from '@/lib/products';
+import { type Product } from '@/lib/products';
 import { Skeleton } from '../ui/skeleton';
 import { X, Minus, Plus } from 'lucide-react';
 import { Button } from '../ui/button';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, runTransaction } from 'firebase/firestore';
 
-type CartItemProps = {
+export type CartItemDataWithProduct = {
+  id: string;
   productId: string;
   quantity: number;
+  product: Product;
 };
 
-const CartItem = ({ productId, quantity }: CartItemProps) => {
-  const [product, setProduct] = useState<Product | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+type CartItemProps = {
+  item: CartItemDataWithProduct;
+};
+
+const CartItem = ({ item }: CartItemProps) => {
   const { user } = useUser();
   const firestore = useFirestore();
-
-  useEffect(() => {
-    const fetchProduct = async () => {
-      setIsLoading(true);
-      const fetchedProduct = await getProductById(productId);
-      if (fetchedProduct) {
-        setProduct(fetchedProduct);
-      }
-      setIsLoading(false);
-    };
-    fetchProduct();
-  }, [productId]);
+  const { product, quantity, id: cartItemId } = item;
 
   const updateQuantity = async (newQuantity: number) => {
-    if (!user || !firestore || !product) return;
-    const itemRef = doc(firestore, `users/${user.uid}/cart/${product.id}`);
+    if (!user || !firestore) return;
+    const itemRef = doc(firestore, `users/${user.uid}/cart/${cartItemId}`);
     try {
       await runTransaction(firestore, async (transaction) => {
         if (newQuantity > 0) {
@@ -50,12 +42,8 @@ const CartItem = ({ productId, quantity }: CartItemProps) => {
     }
   };
 
-  if (isLoading) {
-    return <div className="flex gap-4 mb-4"><Skeleton className="h-24 w-24" /><div className="space-y-2"><Skeleton className="h-4 w-[150px]" /><Skeleton className="h-4 w-[100px]" /></div></div>;
-  }
-
   if (!product) {
-    return null; // Or some error/placeholder state
+    return null; // Should not happen with the new logic in CartSheet
   }
 
   return (

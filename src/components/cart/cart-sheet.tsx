@@ -15,9 +15,12 @@ import { Separator } from '@/components/ui/separator';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import { Badge } from '../ui/badge';
-import CartItem from './cart-item';
+import CartItem, { type CartItemDataWithProduct } from './cart-item';
+import { useEffect, useState } from 'react';
+import { getProductById, type Product } from '@/lib/products';
 
 type CartItemData = {
+    id: string;
     productId: string;
     quantity: number;
 }
@@ -25,19 +28,40 @@ type CartItemData = {
 const CartSheet = () => {
     const { user } = useUser();
     const firestore = useFirestore();
+    const [cartItemsWithProducts, setCartItemsWithProducts] = useState<CartItemDataWithProduct[]>([]);
+    const [isProductLoading, setIsProductLoading] = useState(true);
 
     const cartQuery = useMemoFirebase(() => {
         if (!user || !firestore) return null;
         return query(collection(firestore, `users/${user.uid}/cart`));
     }, [user, firestore]);
 
-    const { data: cartItems, isLoading } = useCollection<CartItemData>(cartQuery);
+    const { data: cartItems, isLoading: isCartLoading } = useCollection<CartItemData>(cartQuery);
     
+    useEffect(() => {
+      const fetchProductsForCart = async () => {
+        if (!cartItems) return;
+        setIsProductLoading(true);
+        const itemsWithProducts = await Promise.all(
+          cartItems.map(async (item) => {
+            const product = await getProductById(item.productId);
+            return { ...item, product };
+          })
+        );
+        setCartItemsWithProducts(itemsWithProducts.filter(item => item.product) as CartItemDataWithProduct[]);
+        setIsProductLoading(false);
+      };
+
+      fetchProductsForCart();
+    }, [cartItems]);
+
     const itemCount = cartItems?.reduce((sum, item) => sum + item.quantity, 0) || 0;
     
-    // In a real app, you would calculate this properly based on product prices
-    const subtotal = cartItems ? (cartItems.length * 49.99).toFixed(2) : '0.00';
+    const subtotal = cartItemsWithProducts.reduce((sum, item) => {
+        return sum + (item.product.price * item.quantity);
+    }, 0);
 
+  const isLoading = isCartLoading || (cartItems && cartItems.length > 0 && isProductLoading);
 
   return (
     <Sheet>
@@ -59,11 +83,11 @@ const CartSheet = () => {
         <Separator className="my-4" />
         {isLoading ? (
             <p>Loading cart...</p>
-        ) : cartItems && cartItems.length > 0 ? (
+        ) : cartItemsWithProducts && cartItemsWithProducts.length > 0 ? (
           <div className="flex flex-col h-full">
             <div className="flex-1 overflow-y-auto pr-4">
-                {cartItems.map(item => (
-                    <CartItem key={item.productId} productId={item.productId} quantity={item.quantity} />
+                {cartItemsWithProducts.map(item => (
+                    <CartItem key={item.id} item={item} />
                 ))}
             </div>
             <SheetFooter className="mt-auto pt-6 bg-background">
@@ -71,7 +95,7 @@ const CartSheet = () => {
                     <Separator />
                     <div className="flex justify-between text-lg font-semibold">
                         <span>Subtotal</span>
-                        <span>${subtotal}</span>
+                        <span>${subtotal.toFixed(2)}</span>
                     </div>
                     <Button className="w-full" size="lg">Proceed to Checkout</Button>
                 </div>
