@@ -166,12 +166,12 @@ service cloud.firestore {
      * @description Controls access to user interaction data used for AI recommendations.
      * @path /user_interactions/{interactionId}
      * @allow A signed-in user can create their own interaction records. Reading is only allowed if the query filters by the user's own ID.
-     * @deny Users cannot arbitrarily read or modify interaction records.
-     * @principle Write-only access for general events, but allow owner-based reads for personalization.
+     * @deny Users cannot arbitrarily read or modify other users' interaction records.
+     * @principle Write-only for most, but allow owner-based reads for personalization. A query must filter by userId.
      */
      match /user_interactions/{interactionId} {
       allow get: if isOwner(resource.data.userId);
-      allow list: if isSignedIn() && request.query.get('where', [['userId', '==', '']])[0][2] == request.auth.uid;
+      allow list: if isSignedIn() && request.query.where.size() == 1 && request.query.where[0].field == 'userId' && request.query.where[0].op == '==' && request.query.where[0].value == request.auth.uid;
       allow update, delete: if false;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
     }
