@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getAuth, signOut } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 import { LayoutDashboard, LogOut, User as UserIcon } from 'lucide-react';
 
-import { useAuth } from '@/hooks/use-auth';
+import { useUser, useAuth } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,11 +20,15 @@ import {
 import { Skeleton } from '../ui/skeleton';
 
 const UserNav = () => {
-  const { user, loading, isAdmin } = useAuth();
+  const { user, isUserLoading: loading } = useUser();
+  const auth = useAuth();
   const router = useRouter();
 
+  // A simple isAdmin check. In a real app, you'd want something more robust.
+  const isAdmin = user && ['your-admin-uid@example.com'].includes(user.email || '');
+
   const handleLogout = async () => {
-    const auth = getAuth();
+    if (!auth) return;
     await signOut(auth);
     router.push('/');
   };

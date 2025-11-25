@@ -17,9 +17,10 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { auth } from "@/lib/firebase"
+import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase"
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
+import { doc } from "firebase/firestore"
 
 const formSchema = z.object({
     name: z.string().min(2, { message: "Name must be at least 2 characters."}),
@@ -31,6 +32,9 @@ export function SignupForm() {
     const [isLoading, setIsLoading] = useState(false)
     const router = useRouter()
     const { toast } = useToast()
+    const auth = useAuth()
+    const firestore = useFirestore()
+
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -41,12 +45,23 @@ export function SignupForm() {
     })
  
     async function onSubmit(values: z.infer<typeof formSchema>) {
+        if (!auth || !firestore) return;
         setIsLoading(true)
         try {
             const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-            await updateProfile(userCredential.user, {
+            const user = userCredential.user;
+            await updateProfile(user, {
                 displayName: values.name,
             });
+
+            // Create a user profile in Firestore
+            const userProfileRef = doc(firestore, "users", user.uid);
+            setDocumentNonBlocking(userProfileRef, {
+                id: user.uid,
+                name: values.name,
+                email: values.email,
+                preferences: JSON.stringify({}),
+            }, { merge: true });
 
             toast({
                 title: "Account Created",

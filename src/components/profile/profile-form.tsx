@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { useAuth } from "@/hooks/use-auth"
+import { useUser } from "@/firebase"
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
@@ -27,7 +27,7 @@ const formSchema = z.object({
 })
 
 export function ProfileForm() {
-    const { user } = useAuth()
+    const { user } = useUser()
     const [isLoading, setIsLoading] = useState(false)
     const { toast } = useToast()
 

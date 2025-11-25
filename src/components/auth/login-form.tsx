@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
-import { signInWithEmailAndPassword } from "firebase/auth"
 import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
@@ -17,9 +16,10 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { useToast } from "@/hooks/use-toast"
-import { auth } from "@/lib/firebase"
+import { useAuth } from "@/firebase"
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
+import { signInWithEmailAndPassword } from "firebase/auth"
 
 const formSchema = z.object({
   email: z.string().email({
@@ -34,6 +34,7 @@ export function LoginForm() {
     const [isLoading, setIsLoading] = useState(false)
     const router = useRouter()
     const { toast } = useToast()
+    const auth = useAuth();
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -43,6 +44,7 @@ export function LoginForm() {
     })
  
     async function onSubmit(values: z.infer<typeof formSchema>) {
+        if (!auth) return;
         setIsLoading(true)
         try {
             await signInWithEmailAndPassword(auth, values.email, values.password);

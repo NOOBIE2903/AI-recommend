@@ -1,10 +1,10 @@
 'use client';
 
-import type { User } from 'firebase/auth';
-import { onAuthStateChanged } from 'firebase/auth';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useUser } from '@/firebase';
+import { User } from 'firebase/auth';
 
-import { auth } from '@/lib/firebase';
+// This is a simplified hook that wraps the more complex one from the firebase provider.
+// You can add more app-specific logic here if needed.
 
 type AuthContextType = {
   user: User | null;
@@ -12,41 +12,21 @@ type AuthContextType = {
   isAdmin: boolean;
 };
 
-const AuthContext = createContext<AuthContextType>({
-  user: null,
-  loading: true,
-  isAdmin: false,
-});
-
 // Add your admin UIDs here
 const ADMIN_UIDS = ['ADMIN_USER_UID_1', 'ADMIN_USER_UID_2'];
 
+export const useAuth = (): AuthContextType => {
+  const { user, isUserLoading } = useUser();
+  
+  const isAdmin = user ? ADMIN_UIDS.includes(user.uid) : false;
+
+  return { user, loading: isUserLoading, isAdmin };
+};
+
+// The AuthProvider is no longer needed here, as FirebaseClientProvider
+// in the root layout now handles the core auth state.
+// You can remove the AuthProvider export and its usage.
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setIsAdmin(user ? ADMIN_UIDS.includes(user.uid) : false);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  return (
-    <AuthContext.Provider value={{ user, loading, isAdmin }}>
-      {children}
-    </AuthContext.Provider>
-  );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+  // This component is now a pass-through, you can remove it from your layout.
+  return <>{children}</>;
+}

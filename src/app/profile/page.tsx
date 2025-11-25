@@ -1,13 +1,13 @@
 'use client';
 
-import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ProfileForm } from '@/components/profile/profile-form';
+import { useUser } from '@/firebase';
 
 export default function ProfilePage() {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading: loading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
