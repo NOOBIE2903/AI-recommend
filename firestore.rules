@@ -169,7 +169,8 @@ service cloud.firestore {
      * @principle Write-only access for user-generated events.
      */
     match /user_interactions/{interactionId} {
-      allow read, update, delete: if false;
+      allow read: if isOwner(request.resource.data.userId);
+      allow update, delete: if false;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
     }
     
