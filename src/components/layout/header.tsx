@@ -1,9 +1,14 @@
+
+'use client';
+
 import Link from 'next/link';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Home, LayoutDashboard } from 'lucide-react';
 import UserNav from './user-nav';
-import { Button } from '../ui/button';
+import { useAuth } from '@/hooks/use-auth';
 
 const Header = () => {
+  const { isAdmin } = useAuth();
+
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 max-w-7xl items-center">
@@ -13,8 +18,23 @@ const Header = () => {
             Recommendo
           </span>
         </Link>
-        <nav className="flex items-center gap-6 text-sm font-medium">
-          {/* Add more nav links here if needed */}
+        <nav className="flex items-center gap-4 text-sm font-medium">
+          <Link
+              href="/"
+              className="flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <Home className="h-4 w-4" />
+              Home
+            </Link>
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <LayoutDashboard className="h-4 w-4" />
+              Dashboard
+            </Link>
+          )}
         </nav>
         <div className="flex flex-1 items-center justify-end space-x-4">
           <UserNav />
