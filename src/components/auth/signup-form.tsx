@@ -67,7 +67,7 @@ export function SignupForm() {
                 title: "Account Created",
                 description: "Welcome to Recommendo!",
             });
-            router.push("/profile");
+            router.push("/");
 
         } catch (error: any) {
             console.error("Signup error:", error)
