@@ -1,3 +1,4 @@
+
 'use client';
 
 import { doc, setDoc, Firestore, serverTimestamp } from 'firebase/firestore';
@@ -43,8 +44,12 @@ const getInitialData = (count: number, generator: () => number, key: 'latency' |
 };
 
 const updateAnalytics = () => {
-    // Set active users to 1
-    analyticsData.activeUsers = 1;
+    // Only count user as active if they are not on the admin page
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+        analyticsData.activeUsers = 0;
+    } else {
+        analyticsData.activeUsers = 1;
+    }
 
     // Simulate latency
     const newLatency = 150 + Math.random() * 100;
