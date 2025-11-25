@@ -23,6 +23,11 @@ export default function AdminPage() {
       </div>
     );
   }
+  // console.log("ADMIN DEBUG", {
+  //   uid: user?.uid,
+  //   isAdmin,
+  //   loading,
+  // });
   // console.log(user)
   if (!isAdmin) {
     return (
@@ -33,6 +38,6 @@ export default function AdminPage() {
       </div>
     );
   }
-
+  
   return <AnalyticsDashboard />;
 }

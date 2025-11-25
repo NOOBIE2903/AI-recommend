@@ -26,6 +26,9 @@ export const useAuth = (): AuthContextType => {
   const loading = isUserLoading || (!!user && isAdminLoading);
 
   const isAdmin = !loading && !!adminRole;
-
+  // console.log("adminRole =>", adminRole);
+  // console.log("isAdmin =>", isAdmin);
+  // console.log("loading =>", loading);
+  
   return { user, loading, isAdmin };
 };

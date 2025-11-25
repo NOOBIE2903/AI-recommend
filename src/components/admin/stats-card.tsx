@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
+import { useAuth } from '@/hooks/use-auth';
 
 type MetricType = 'activeUsers' | 'latency' | 'successRate' | 'serverLoad';
 
@@ -14,10 +15,10 @@ type StatsCardProps = {
 };
 
 // Function to generate more realistic random data
-const generateMetricValue = (metric: MetricType) => {
+const generateMetricValue = (metric: MetricType, isOnlyUser: boolean) => {
   switch (metric) {
     case 'activeUsers':
-      return Math.floor(800 + Math.random() * 400); // 800-1200
+        return isOnlyUser ? 1 + Math.floor(Math.random() * 3) : Math.floor(800 + Math.random() * 400); // 1-3 if single user
     case 'latency':
       return Math.floor(150 + Math.random() * 100); // 150-250
     case 'successRate':
@@ -30,19 +31,23 @@ const generateMetricValue = (metric: MetricType) => {
 };
 
 const StatsCard = ({ title, icon, metric, unit = '' }: StatsCardProps) => {
+  const { user } = useAuth();
   const [value, setValue] = useState<number | null>(null);
 
   useEffect(() => {
+    // Determine if the current user is the only one (for demo purposes)
+    const isOnlyUser = !!user;
+
     // Initial value
-    setValue(generateMetricValue(metric));
+    setValue(generateMetricValue(metric, isOnlyUser));
     
     // Update value every 3-5 seconds
     const interval = setInterval(() => {
-      setValue(generateMetricValue(metric));
+      setValue(generateMetricValue(metric, isOnlyUser));
     }, 3000 + Math.random() * 2000);
 
     return () => clearInterval(interval);
-  }, [metric]);
+  }, [metric, user]);
 
   return (
     <Card>
