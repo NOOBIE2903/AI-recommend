@@ -1,7 +1,10 @@
 'use client';
 
-import { useUser } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { User } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
+import { useDoc } from '@/firebase/firestore/use-doc';
+import { useMemo } from 'react';
 
 // This is a simplified hook that wraps the more complex one from the firebase provider.
 // You can add more app-specific logic here if needed.
@@ -12,15 +15,21 @@ type AuthContextType = {
   isAdmin: boolean;
 };
 
-// Add your admin UIDs here
-const ADMIN_UIDS = ['ADMIN_USER_UID_1', 'ADMIN_USER_UID_2'];
-
 export const useAuth = (): AuthContextType => {
   const { user, isUserLoading } = useUser();
-  
-  const isAdmin = user ? ADMIN_UIDS.includes(user.uid) : false;
+  const firestore = useFirestore();
 
-  return { user, loading: isUserLoading, isAdmin };
+  const adminRoleRef = useMemo(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'roles_admin', user.uid);
+  }, [user, firestore]);
+
+  const { data: adminRole, isLoading: isAdminLoading } = useDoc(adminRoleRef);
+
+  const isAdmin = !!adminRole;
+  const loading = isUserLoading || isAdminLoading;
+
+  return { user, loading, isAdmin };
 };
 
 // The AuthProvider is no longer needed here, as FirebaseClientProvider

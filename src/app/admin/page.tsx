@@ -5,15 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import AnalyticsDashboard from '@/components/admin/analytics-dashboard';
-import { useUser } from '@/firebase';
 
 export default function AdminPage() {
-  const { user, isUserLoading: loading } = useUser();
+  const { user, isAdmin, loading } = useAuth();
   const router = useRouter();
-
-  // A simple isAdmin check. In a real app, you'd want something more robust
-  // like checking a custom claim or a role in Firestore.
-  const isAdmin = user && ['your-admin-uid@example.com'].includes(user.email || '');
 
   useEffect(() => {
     if (!loading && !user) {
