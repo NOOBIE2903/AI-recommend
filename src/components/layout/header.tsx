@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ShoppingBag, Home, LayoutDashboard } from 'lucide-react';
 import UserNav from './user-nav';
 import { useAuth } from '@/hooks/use-auth';
+import CartSheet from '../cart/cart-sheet';
 
 const Header = () => {
   const { isAdmin } = useAuth();
@@ -38,6 +39,7 @@ const Header = () => {
         </nav>
         <div className="flex flex-1 items-center justify-end space-x-4">
           <UserNav />
+          <CartSheet />
         </div>
       </div>
     </header>

@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file defines a Genkit flow for generating personalized product recommendations.
@@ -14,15 +15,12 @@ const GenerateProductRecommendationsInputSchema = z.object({
   userInteractions: z
     .string()
     .describe(
-      'A string containing the history of user interactions, such as product views, adds to cart, and purchases.'
+      'A string summarizing the user\'s recent interactions, like "product_view on product prod_2, add_to_cart on product prod_5".'
     ),
-  purchaseHistory: z
-    .string()
-    .describe('A string containing the user purchase history.'),
   productCatalog: z
     .string()
     .describe(
-      'A string containing the list of products in the catalog and their details.'
+      'A JSON string of all available products and their details (id, name, category, tags).'
     ),
 });
 export type GenerateProductRecommendationsInput = z.infer<
@@ -50,15 +48,15 @@ const prompt = ai.definePrompt({
   name: 'generateProductRecommendationsPrompt',
   input: {schema: GenerateProductRecommendationsInputSchema},
   output: {schema: GenerateProductRecommendationsOutputSchema},
-  prompt: `You are a product recommendation expert. Based on the user's interaction history, purchase history and the product catalog, you will provide personalized product recommendations.
+  prompt: `You are a product recommendation expert. Based on the user's recent interaction history and the full product catalog, you will provide 5-8 personalized product recommendations.
+
+Analyze the user's recent interactions to understand their interests. Pay attention to viewed products and items added to the cart. Recommend products that are similar or complementary to what they've shown interest in.
 
 User Interaction History: {{{userInteractions}}}
 
-Purchase History: {{{purchaseHistory}}}
-
 Product Catalog: {{{productCatalog}}}
 
-Recommendations:`, // The prompt should directly ask for recommendations
+Based on this, provide a list of recommended product names.`,
 });
 
 const generateProductRecommendationsFlow = ai.defineFlow(

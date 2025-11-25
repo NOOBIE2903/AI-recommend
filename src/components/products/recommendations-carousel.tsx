@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -12,10 +13,14 @@ import {
 } from '@/components/ui/carousel';
 import { generateProductRecommendations } from '@/ai/flows/generate-product-recommendations';
 import { Skeleton } from '../ui/skeleton';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
 
 const RecommendationsCarousel = () => {
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   useEffect(() => {
     const fetchRecommendations = async () => {
@@ -23,14 +28,31 @@ const RecommendationsCarousel = () => {
       try {
         const allProducts = await getProducts();
         
-        // In a real app, userInteractions and purchaseHistory would be dynamic
-        const mockInput = {
-          userInteractions: 'viewed: CloudStride Running Shoes, added_to_cart: AuraSound Wireless Headphones',
-          purchaseHistory: 'purchased: Urban Voyager Denim Jacket',
+        let interactionData = 'No interactions yet.';
+        if (user && firestore) {
+          const interactionsQuery = query(
+            collection(firestore, 'user_interactions'),
+            where('userId', '==', user.uid),
+            orderBy('timestamp', 'desc'),
+            limit(20)
+          );
+          const snapshot = await getDocs(interactionsQuery);
+          if (!snapshot.empty) {
+            interactionData = snapshot.docs
+              .map(doc => {
+                const data = doc.data();
+                return `${data.interactionType} on product ${data.productId}`;
+              })
+              .join(', ');
+          }
+        }
+
+        const input = {
+          userInteractions: interactionData,
           productCatalog: JSON.stringify(allProducts.map(p => ({id: p.id, name: p.name, category: p.category, tags: p.tags}))),
         };
 
-        const result = await generateProductRecommendations(mockInput);
+        const result = await generateProductRecommendations(input);
         const recommendedNames: string[] = JSON.parse(result.recommendations);
         
         const filteredProducts = allProducts.filter(p => recommendedNames.includes(p.name));
@@ -55,7 +77,7 @@ const RecommendationsCarousel = () => {
     };
 
     fetchRecommendations();
-  }, []);
+  }, [user, firestore]);
 
   if (loading) {
     return (

@@ -1,17 +1,16 @@
-import { getProductById, getProducts } from "@/lib/products";
+'use client';
+
+import { getProductById, getProducts, type Product } from "@/lib/products";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ShoppingCart } from "lucide-react";
 import ProductList from "@/components/products/product-list";
-
-type ProductPageProps = {
-    params: {
-        id: string;
-    }
-}
+import { useEffect, useState } from "react";
+import AddToCartButton from "@/components/cart/add-to-cart-button";
+import { useUser, useFirestore } from "@/firebase";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { collection, serverTimestamp } from "firebase/firestore";
 
 const Rating = ({ rating, reviewCount }: { rating: number, reviewCount: number }) => (
     <div className="flex items-center gap-2">
@@ -24,17 +23,49 @@ const Rating = ({ rating, reviewCount }: { rating: number, reviewCount: number }
     </div>
   );
 
-export default async function ProductPage({ params }: ProductPageProps) {
-    const product = await getProductById(params.id);
-    if (!product) {
-        notFound();
-    }
+export default function ProductPage({ params }: { params: { id: string } }) {
+    const [product, setProduct] = useState<Product | null>(null);
+    const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState(true);
+    
+    const { user } = useUser();
+    const firestore = useFirestore();
 
-    // For "You might also like" section
-    const allProducts = await getProducts();
-    const relatedProducts = allProducts
-        .filter(p => p.category === product.category && p.id !== product.id)
-        .slice(0, 4);
+    useEffect(() => {
+        const fetchProductData = async () => {
+            setLoading(true);
+            const productData = await getProductById(params.id);
+            if (!productData) {
+                notFound();
+                return;
+            }
+            setProduct(productData);
+
+            // Log product view interaction
+            if (user && firestore) {
+                const interactionsRef = collection(firestore, 'user_interactions');
+                addDocumentNonBlocking(interactionsRef, {
+                    userId: user.uid,
+                    productId: productData.id,
+                    interactionType: 'product_view',
+                    timestamp: serverTimestamp(),
+                });
+            }
+
+            const allProducts = await getProducts();
+            const related = allProducts
+                .filter(p => p.category === productData.category && p.id !== productData.id)
+                .slice(0, 4);
+            setRelatedProducts(related);
+            setLoading(false);
+        };
+
+        fetchProductData();
+    }, [params.id, user, firestore]);
+
+    if (loading || !product) {
+        return <div className="container max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">Loading...</div>
+    }
 
     return (
         <div className="container max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
@@ -62,10 +93,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                             <Badge key={tag} variant="secondary">{tag}</Badge>
                         ))}
                     </div>
-                    <Button size="lg" className="w-full md:w-auto">
-                        <ShoppingCart className="mr-2 h-5 w-5" />
-                        Add to Cart
-                    </Button>
+                    <AddToCartButton productId={product.id} />
                 </div>
             </div>
 
