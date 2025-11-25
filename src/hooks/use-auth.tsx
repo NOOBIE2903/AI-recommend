@@ -26,12 +26,13 @@ export const useAuth = (): AuthContextType => {
 
   const { data: adminRole, isLoading: isAdminLoading } = useDoc(adminRoleRef);
 
-  const isAdmin = !!adminRole;
   // The loading is complete only when we are done checking for the user AND
   // we are done checking for the admin role (if a user is logged in).
-  const loading = isUserLoading || (user && isAdminLoading);
+  const loading = isUserLoading || (!!user && isAdminLoading);
 
-  return { user, loading, isAdmin: !loading && isAdmin };
+  const isAdmin = !loading && !!adminRole;
+
+  return { user, loading, isAdmin };
 };
 
 // The AuthProvider is no longer needed here, as FirebaseClientProvider

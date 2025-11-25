@@ -23,7 +23,7 @@ export default function AdminPage() {
       </div>
     );
   }
-  
+  console.log(user)
   if (!isAdmin) {
     return (
       <div className="flex flex-col h-[calc(100vh-4rem)] items-center justify-center text-center p-4">
