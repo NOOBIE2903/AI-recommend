@@ -1,3 +1,4 @@
+
 'use client';
 
 import { getProductById, getProducts, type Product } from "@/lib/products";
@@ -24,6 +25,7 @@ const Rating = ({ rating, reviewCount }: { rating: number, reviewCount: number }
   );
 
 export default function ProductPage({ params }: { params: { id: string } }) {
+    const { id } = params;
     const [product, setProduct] = useState<Product | null>(null);
     const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
@@ -34,7 +36,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
     useEffect(() => {
         const fetchProductData = async () => {
             setLoading(true);
-            const productData = await getProductById(params.id);
+            const productData = await getProductById(id);
             if (!productData) {
                 notFound();
                 return;
@@ -60,10 +62,10 @@ export default function ProductPage({ params }: { params: { id: string } }) {
             setLoading(false);
         };
 
-        if (params.id) {
+        if (id) {
             fetchProductData();
         }
-    }, [params.id, user, firestore]);
+    }, [id, user, firestore]);
 
     if (loading || !product) {
         return <div className="container max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">Loading...</div>
@@ -77,6 +79,7 @@ export default function ProductPage({ params }: { params: { id: string } }) {
                         src={product.image.imageUrl} 
                         alt={product.name} 
                         fill
+                        priority
                         className="object-cover"
                         data-ai-hint={product.image.imageHint}
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
