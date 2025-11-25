@@ -14,6 +14,7 @@
  * - `/users/{userId}/cart/{cartItemId}`: Stores the user's shopping cart items.
  * - `/products/{productId}`: A top-level collection for the public product catalog.
  * - `/user_interactions/{interactionId}`: Stores user interactions for AI recommendations.
+ * - `/presence/{userId}`: Stores real-time user online status.
  * - `/admin/{docId}`: A restricted collection for internal data like analytics, accessible only to admins.
  * - `/roles_admin/{userId}`: A control collection where the existence of a document grants a user admin privileges.
  *
@@ -170,7 +171,7 @@ service cloud.firestore {
      */
     match /user_interactions/{interactionId} {
       allow get: if isOwner(resource.data.userId);
-      allow list: if request.query.get('where', [['userId', '==', '']])[0][2] == request.auth.uid;
+      allow list: if isSignedIn() && request.query.get('where', [['userId', '==', '']])[0][2] == request.auth.uid;
       allow update, delete: if false;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
     }
@@ -192,6 +193,21 @@ service cloud.firestore {
       allow create: if isAdmin();
       allow update: if isExistingAdmin();
       allow delete: if isExistingAdmin();
+    }
+    
+    //-------------------------------------------------------------------------
+    // Real-time Presence Rules
+    //-------------------------------------------------------------------------
+    /**
+     * @description Controls access to user presence information.
+     * @path /presence/{userId}
+     * @allow A user can write to their own presence document. Admins can list all presence documents.
+     * @deny A user cannot write to or view another user's presence document.
+     */
+    match /presence/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow write: if isOwner(userId);
     }
     
     //-------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import { Activity, Server, Timer, Users } from 'lucide-react';
 import { LatencyChart, LoadChart } from './charts';
 import StatsCard from './stats-card';
 import { AnalyticsProvider } from '@/services/analytics-provider';
+import { RealtimeUsersStatsCard } from './realtime-users-stats-card';
 
 const AnalyticsDashboard = () => {
   return (
@@ -13,11 +14,7 @@ const AnalyticsDashboard = () => {
             Real-time Analytics
         </h1>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
-            <StatsCard
-            title="Active Users"
-            icon={<Users className="h-4 w-4 text-muted-foreground" />}
-            metric="activeUsers"
-            />
+            <RealtimeUsersStatsCard />
             <StatsCard
             title="Recommendation Latency"
             icon={<Timer className="h-4 w-4 text-muted-foreground" />}

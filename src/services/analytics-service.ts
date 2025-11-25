@@ -4,7 +4,6 @@
 import { doc, setDoc, Firestore, serverTimestamp } from 'firebase/firestore';
 
 export type AnalyticsData = {
-    activeUsers: number;
     latency: number;
     successRate: number;
     serverLoad: number;
@@ -15,8 +14,7 @@ export type AnalyticsData = {
 
 const HISTORY_LENGTH = 12;
 
-let analyticsData: AnalyticsData = {
-    activeUsers: 0,
+let analyticsData: Omit<AnalyticsData, 'lastUpdated'> = {
     latency: 0,
     successRate: 0,
     serverLoad: 0,
@@ -44,17 +42,6 @@ const getInitialData = (count: number, generator: () => number, key: 'latency' |
 };
 
 const updateAnalytics = () => {
-    // Simulate active users. If on admin page, show a slightly lower, more stable number.
-    // Otherwise, simulate a small, fluctuating user base.
-    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
-        // When viewing the dashboard, don't count the admin as an active "shopper"
-        // Show a slightly more stable but still dynamic number.
-         analyticsData.activeUsers = Math.floor(1 + Math.random() * 2); // Random between 1-2
-    } else {
-        // Simulate a small number of active shoppers
-        analyticsData.activeUsers = Math.floor(1 + Math.random() * 4); // Random between 1-4
-    }
-
     // Simulate latency
     const newLatency = 150 + Math.random() * 100;
     analyticsData.latency = Math.round(newLatency);

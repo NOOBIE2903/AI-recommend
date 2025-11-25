@@ -5,7 +5,7 @@ import { Skeleton } from '../ui/skeleton';
 import { useAnalytics } from '@/services/analytics-provider';
 import type { AnalyticsData } from '@/services/analytics-service';
 
-type MetricType = keyof Omit<AnalyticsData, 'latencyHistory' | 'loadHistory'>;
+type MetricType = keyof AnalyticsData;
 
 type StatsCardProps = {
   title: string;
@@ -16,7 +16,8 @@ type StatsCardProps = {
 
 const StatsCard = ({ title, icon, metric, unit = '' }: StatsCardProps) => {
   const { data, loading } = useAnalytics();
-  const value = data ? data[metric] : null;
+  // We can now remove activeUsers from this component's responsibility.
+  const value = data && metric in data ? data[metric as keyof typeof data] : null;
 
   return (
     <Card>
@@ -29,7 +30,7 @@ const StatsCard = ({ title, icon, metric, unit = '' }: StatsCardProps) => {
             <Skeleton className="h-8 w-1/2" />
         ) : (
             <div className="text-2xl font-bold font-headline">
-                {value !== null ? value.toLocaleString() : 'N/A'}{unit}
+                {value !== null && typeof value === 'number' ? value.toLocaleString() : 'N/A'}{unit}
             </div>
         )}
         <p className="text-xs text-muted-foreground pt-1">
