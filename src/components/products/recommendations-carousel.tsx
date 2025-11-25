@@ -14,7 +14,7 @@ import {
 import { generateProductRecommendations } from '@/ai/flows/generate-product-recommendations';
 import { Skeleton } from '../ui/skeleton';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 const RecommendationsCarousel = () => {
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
@@ -33,14 +33,16 @@ const RecommendationsCarousel = () => {
           const interactionsQuery = query(
             collection(firestore, 'user_interactions'),
             where('userId', '==', user.uid),
-            orderBy('timestamp', 'desc'),
-            limit(20)
+            limit(50) // Fetch latest 50, we will sort on client
           );
           const snapshot = await getDocs(interactionsQuery);
           if (!snapshot.empty) {
-            interactionData = snapshot.docs
-              .map(doc => {
-                const data = doc.data();
+            const interactions = snapshot.docs.map(doc => doc.data());
+            // Sort on the client side
+            interactions.sort((a, b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0));
+            
+            interactionData = interactions.slice(0, 20) // Use top 20 for the prompt
+              .map(data => {
                 return `${data.interactionType} on product ${data.productId}`;
               })
               .join(', ');

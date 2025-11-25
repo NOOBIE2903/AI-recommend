@@ -12,6 +12,7 @@ import AddToCartButton from "@/components/cart/add-to-cart-button";
 import { useUser, useFirestore } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, serverTimestamp } from "firebase/firestore";
+import { use } from "react"
 
 const Rating = ({ rating, reviewCount }: { rating: number, reviewCount: number }) => (
     <div className="flex items-center gap-2">
@@ -24,8 +25,8 @@ const Rating = ({ rating, reviewCount }: { rating: number, reviewCount: number }
     </div>
   );
 
-export default function ProductPage({ params }: { params: { id: string } }) {
-    const { id } = params;
+  export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = use(params); 
     const [product, setProduct] = useState<Product | null>(null);
     const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
