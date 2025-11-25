@@ -1,0 +1,195 @@
+/**
+ * This ruleset enforces a security model with three distinct access patterns:
+ * 1. User-Owned Data: Strict ownership for user-specific information.
+ * 2. Public Data with Admin Writes: A public catalog editable only by administrators.
+ * 3. Role-Based Access Control: Privileged access for administrators managed via a dedicated roles collection.
+ *
+ * Core Philosophy:
+ * The primary goal is to protect user privacy while allowing public access to shared data. User data is strictly segregated into user-specific document paths (`/users/{userId}/...`), making ownership checks simple and performant. Administrative capabilities are granted by the existence of a document in the `/roles_admin` collection, a clear and secure Database-Based Access Control (DBAC) pattern.
+ *
+ * Data Structure:
+ * - `/users/{userId}`: Stores private user profile data.
+ * - `/users/{userId}/recommendations/{recommendationId}`: Stores private, user-specific recommendations.
+ * - `/products/{productId}`: A top-level collection for the public product catalog.
+ * - `/admin/{docId}`: A restricted collection for internal data like analytics, accessible only to admins.
+ * - `/roles_admin/{userId}`: A control collection where the existence of a document grants a user admin privileges.
+ *
+ * Key Security Decisions:
+ * - User data is never publicly listable or readable by other users.
+ * - The `/products` collection is world-readable to support the public-facing catalog but is protected from modification by non-admins.
+ * - The `/roles_admin` collection, which controls who is an administrator, can only be modified by existing administrators. This creates a secure chain of trust for granting privileges.
+ *
+ * Denormalization for Authorization:
+ * This ruleset uses a performant DBAC (Database-Based Access Control) pattern. Instead of using slow custom claims, a user's admin status is determined by a fast `exists()` check on the `/roles_admin/{userId}` path. This avoids costly `get()` calls in other rules and makes the authorization logic simple, fast, and auditable.
+ *
+ * Structural Segregation:
+ * User-private data (like `recommendations`) is nested within the user's document tree, while public data (`products`) is in a separate top-level collection. This separation is more secure and performant than using a single collection with a flag, as it allows for secure list operations without complex server-side filtering.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    //-------------------------------------------------------------------------
+    // Helper Functions
+    //-------------------------------------------------------------------------
+
+    /**
+     * Returns true if a user is signed in.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the requesting user's UID matches the provided userId.
+     * This is the foundation of the user-ownership security model.
+     * @param userId The user ID to check against the authenticated user's ID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    /**
+     * Returns true if the requesting user is an administrator.
+     * Admin status is granted by the existence of a document in the `/roles_admin` collection.
+     * This is a highly performant and secure way to manage roles (DBAC).
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * A robust check for update and delete operations on user-owned documents.
+     * Ensures the user is the owner AND the document actually exists.
+     * @param userId The user ID to check for ownership.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * A robust check for update and delete operations on admin-only documents.
+     * Ensures the user is an admin AND the document actually exists.
+     */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+    
+    //-------------------------------------------------------------------------
+    // Validation Functions
+    //-------------------------------------------------------------------------
+
+    /**
+     * On create, validates the UserProfile's internal `id` field matches the path.
+     * On update, ensures the `id` field is immutable.
+     */
+    function isValidUserProfileId(userId) {
+      // On create, the client MUST provide the correct id.
+      let isCorrectOnCreate = request.resource.data.id == userId;
+      // On update, the id MUST NOT be changed.
+      let isImmutableOnUpdate = resource == null || request.resource.data.id == resource.data.id;
+      return isCorrectOnCreate && isImmutableOnUpdate;
+    }
+
+    /**
+     * On create, validates the Recommendation's internal `userId` matches the path.
+     * On update, ensures the `userId` field is immutable.
+     */
+    function isValidRecommendationOwner(userId) {
+      let isCorrectOnCreate = request.resource.data.userId == userId;
+      let isImmutableOnUpdate = resource == null || request.resource.data.userId == resource.data.userId;
+      return isCorrectOnCreate && isImmutableOnUpdate;
+    }
+
+    //-------------------------------------------------------------------------
+    // User Profile Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Controls access to a user's own profile document.
+     * @path /users/{userId}
+     * @allow A signed-in user (uid: 'user123') can (create), (get), (update), or (delete) their own profile at `/users/user123`.
+     * @deny An anonymous user cannot access any profile. A signed-in user (uid: 'user456') cannot access the profile of 'user123'.
+     * @principle Restricts access to a user's own data tree.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Disallow listing of all users for privacy.
+      allow create: if isOwner(userId) && isValidUserProfileId(userId);
+      allow update: if isExistingOwner(userId) && isValidUserProfileId(userId);
+      allow delete: if isExistingOwner(userId);
+
+      //-----------------------------------------------------------------------
+      // User Recommendations Subcollection
+      //-----------------------------------------------------------------------
+
+      /**
+       * @description Controls access to a user's personalized recommendations.
+       * @path /users/{userId}/recommendations/{recommendationId}
+       * @allow A signed-in user (uid: 'user123') can read and write to their own recommendations subcollection at `/users/user123/recommendations/...`.
+       * @deny A different user (uid: 'user456') cannot access recommendations for 'user123'.
+       * @principle Enforces inherited ownership from the parent document path.
+       */
+      match /recommendations/{recommendationId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId); // Allow user to list their own recommendations.
+        allow create: if isOwner(userId) && isValidRecommendationOwner(userId);
+        allow update: if isExistingOwner(userId) && isValidRecommendationOwner(userId);
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    //-------------------------------------------------------------------------
+    // Public Product Catalog Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Controls access to the public product catalog.
+     * @path /products/{productId}
+     * @allow Any user, signed-in or not, can (get) or (list) products. An admin user can (create), (update), or (delete) any product.
+     * @deny A regular, non-admin user cannot (create), (update), or (delete) any product.
+     * @principle Implements public read access with privileged (admin-only) write access.
+     */
+    match /products/{productId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isAdmin();
+      allow update: if isExistingAdmin();
+      allow delete: if isExistingAdmin();
+    }
+    
+    //-------------------------------------------------------------------------
+    // Admin-Only Rules
+    //-------------------------------------------------------------------------
+
+    /**
+     * @description Restricts access to internal administrative data like analytics.
+     * @path /admin/{docId}
+     * @allow An admin user can read and write any document in the `/admin` collection.
+     * @deny A non-admin user cannot perform any operation on this collection.
+     * @principle Enforces strict Role-Based Access Control for sensitive system data.
+     */
+    match /admin/{docId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isExistingAdmin();
+      allow delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Manages the documents that grant users administrative privileges.
+     * @path /roles_admin/{userId}
+     * @allow An existing admin can read, list, create, or delete role documents to manage other admins.
+     * @deny A non-admin user cannot read or modify this collection, preventing them from discovering admins or elevating their own privileges.
+     * @principle Secures the root of administrative trust. Only admins can manage other admins.
+     */
+    match /roles_admin/{userId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isExistingAdmin();
+      allow delete: if isExistingAdmin();
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user profile."
+        },
+        "name": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "preferences": {
+          "type": "string",
+          "description": "User preferences in JSON format."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product in the catalog.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the product."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the product."
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the product."
+        },
+        "rating": {
+          "type": "number",
+          "description": "The rating of the product."
+        },
+        "tags": {
+          "type": "array",
+          "description": "The tags associated with the product.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "The URL of the product image.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "price",
+        "rating",
+        "imageUrl"
+      ]
+    },
+    "Recommendation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Recommendation",
+      "type": "object",
+      "description": "Represents a personalized product recommendation for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the recommendation."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Recommendation)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to Product. (Relationship: Product 1:N Recommendation)"
+        },
+        "score": {
+          "type": "number",
+          "description": "The recommendation score."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "productId",
+        "score"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information. Path-based ownership ensures only the user can access their own profile.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores product information. Read access is public, but write access is restricted to administrators.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique identifier for the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/recommendations/{recommendationId}",
+        "definition": {
+          "entityName": "Recommendation",
+          "schema": {
+            "$ref": "#/backend/entities/Recommendation"
+          },
+          "description": "Stores personalized product recommendations for a user. Path-based ownership ensures only the user can access their own recommendations.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "recommendationId",
+              "description": "The unique identifier for the recommendation."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/admin/analytics",
+        "definition": {
+          "entityName": "analytics",
+          "schema": {
+            "$ref": "#/backend/entities/analytics"
+          },
+          "description": "Stores real-time analytics data such as active users, recommendation latency, success rate, and server load. Write access is restricted to administrators.",
+          "params": []
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "role_admin",
+          "schema": {
+            "$ref": "#/backend/entities/role_admin"
+          },
+          "description": "Collection used to define administrator roles. Document existence grants admin privileges. This enforces DBAC principles.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to ensure security, scalability, and ease of debugging, while adhering to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). The structure uses path-based ownership for user profiles and denormalization for collaborative data to avoid `get()` calls in security rules. \n\nUser profiles are stored under `/users/{userId}`, ensuring that only the authenticated user can access their own profile data. Product data is stored in a flat `/products` collection, accessible for reading by all users but only writable by authorized admins. Recommendations are stored under `/users/{userId}/recommendations/{recommendationId}`, again ensuring only the user can access their recommendations. This path-based structure simplifies ownership-based security rules.\n\nTo support the admin dashboard, real-time analytics data (such as active users and recommendation latency) is stored in the `/admin/analytics` document. Secure write access is restricted to authorized admin roles via document existence in the `/roles_admin/{userId}` collection. This approach enforces DBAC principles and avoids custom claims.\n\nThe authorization independence principle is maintained throughout the database structure by avoiding hierarchical dependencies. The structure supports list operations by segregating data into collections with homogeneous security postures, making it easy to write secure list rules without filtering. This is crucial for QAPs (Rules are not Filters)."
+  }
+}
