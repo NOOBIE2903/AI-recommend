@@ -43,8 +43,8 @@ const getInitialData = (count: number, generator: () => number, key: 'latency' |
 };
 
 const updateAnalytics = () => {
-    // Simulate active users
-    analyticsData.activeUsers = 1 + Math.floor(Math.random() * 2);
+    // Set active users to 1
+    analyticsData.activeUsers = 1;
 
     // Simulate latency
     const newLatency = 150 + Math.random() * 100;
