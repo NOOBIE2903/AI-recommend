@@ -14,6 +14,7 @@
  * - `/users/{userId}/cart/{cartItemId}`: Stores the user's shopping cart items.
  * - `/products/{productId}`: A top-level collection for the public product catalog.
  * - `/user_interactions/{interactionId}`: Stores user interactions for AI recommendations.
+ * - `/presence/{userId}`: Stores real-time user online status.
  * - `/admin/{docId}`: A restricted collection for internal data like analytics, accessible only to admins.
  * - `/roles_admin/{userId}`: A control collection where the existence of a document grants a user admin privileges.
  *
@@ -195,6 +196,21 @@ service cloud.firestore {
     }
     
     //-------------------------------------------------------------------------
+    // Real-time Presence Rules
+    //-------------------------------------------------------------------------
+    /**
+     * @description Controls access to user presence information.
+     * @path /presence/{userId}
+     * @allow A user can write to their own presence document. Admins can list presence documents if they query by status.
+     * @deny A user cannot write to or view another user's presence document.
+     */
+    match /presence/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin() && request.query.get('where', [['status', '==', '']])[0][2] == 'online';
+      allow write: if isOwner(userId);
+    }
+    
+    //-------------------------------------------------------------------------
     // Admin-Only Rules
     //-------------------------------------------------------------------------
 
@@ -225,3 +241,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

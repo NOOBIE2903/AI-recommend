@@ -35,6 +35,7 @@ const RecommendationsCarousel = () => {
             where('userId', '==', user.uid),
             limit(50) // Fetch latest 50, we will sort on client
           );
+          
           const snapshot = await getDocs(interactionsQuery);
           if (!snapshot.empty) {
             const interactions = snapshot.docs.map(doc => doc.data());
