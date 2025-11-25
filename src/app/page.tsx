@@ -1,6 +1,5 @@
 import ProductList from '@/components/products/product-list';
 import RecommendationsCarousel from '@/components/products/recommendations-carousel';
-import SimilaritySearchDialog from '@/components/search/similarity-search-dialog';
 import { getProducts } from '@/lib/products';
 import ProductCategories from '@/components/products/product-categories';
 
@@ -26,9 +25,6 @@ export default async function Home() {
           Recommendo uses AI to find products you'll love. Get personalized
           recommendations and find similar items with a single click.
         </p>
-        <div className="mt-8">
-          <SimilaritySearchDialog />
-        </div>
       </section>
       
       <section className="py-12">
