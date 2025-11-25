@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Star } from "lucide-react";
 import ProductList from "@/components/products/product-list";
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import AddToCartButton from "@/components/cart/add-to-cart-button";
 import { useUser, useFirestore } from "@/firebase";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -31,10 +31,12 @@ export default function ProductPage({ params }: { params: { id: string } }) {
     const { user } = useUser();
     const firestore = useFirestore();
 
+    const paramsObj = use(Promise.resolve(params));
+
     useEffect(() => {
         const fetchProductData = async () => {
             setLoading(true);
-            const productData = await getProductById(params.id);
+            const productData = await getProductById(paramsObj.id);
             if (!productData) {
                 notFound();
                 return;
@@ -60,8 +62,10 @@ export default function ProductPage({ params }: { params: { id: string } }) {
             setLoading(false);
         };
 
-        fetchProductData();
-    }, [params.id, user, firestore]);
+        if (paramsObj.id) {
+            fetchProductData();
+        }
+    }, [paramsObj.id, user, firestore]);
 
     if (loading || !product) {
         return <div className="container max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">Loading...</div>
