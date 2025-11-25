@@ -1,7 +1,7 @@
 'use client';
 
-import { doc } from 'firebase/firestore';
-import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { Users } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -14,16 +14,16 @@ type PresenceStatus = {
 
 export const RealtimeUsersStatsCard = () => {
   const firestore = useFirestore();
-  const { user } = useUser();
 
-  const presenceRef = useMemoFirebase(() => {
-    if (!user) return null;
-    return doc(firestore, 'presence', user.uid);
-  }, [user, firestore]);
+  const presenceQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    // Query for all documents in the 'presence' collection where status is 'online'
+    return query(collection(firestore, 'presence'), where('status', '==', 'online'));
+  }, [firestore]);
 
-  const { data: presenceStatus, isLoading } = useDoc<PresenceStatus>(presenceRef);
+  const { data: activeUsers, isLoading } = useCollection<PresenceStatus>(presenceQuery);
 
-  const userCount = presenceStatus?.status === 'online' ? 1 : 0;
+  const userCount = activeUsers?.length ?? 0;
 
   return (
     <Card>
