@@ -2,7 +2,6 @@
 
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Skeleton } from '../ui/skeleton';
 import { useAnalyticsSimulation } from '@/services/analytics-simulation-service';
 
 const LatencyChart = () => {
@@ -16,11 +15,11 @@ const LatencyChart = () => {
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-            <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+            <div className="flex items-center justify-center h-[250px] text-muted-foreground">
                 <p>{isRunning ? 'Generating data...' : 'Start simulation to see data'}</p>
             </div>
         ) : (
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={250}>
             <LineChart data={chartData}>
                 <XAxis dataKey="time" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} domain={['dataMin - 20', 'auto']} allowDataOverflow/>
@@ -50,11 +49,11 @@ const LoadChart = () => {
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-           <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+           <div className="flex items-center justify-center h-[250px] text-muted-foreground">
                 <p>{isRunning ? 'Generating data...' : 'Start simulation to see data'}</p>
            </div>
         ) : (
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={250}>
              <AreaChart data={chartData}>
                  <defs>
                     <linearGradient id="colorLoad" x1="0" y1="0" x2="0" y2="1">
