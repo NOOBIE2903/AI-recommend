@@ -2,13 +2,18 @@
 
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import AnalyticsDashboard from '@/components/admin/analytics-dashboard';
 
 export default function AdminPage() {
   const { user, isAdmin, loading } = useAuth();
   const router = useRouter();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -16,19 +21,14 @@ export default function AdminPage() {
     }
   }, [user, loading, router]);
 
-  if (loading || (!user && typeof window !== 'undefined')) {
+  if (!isClient || loading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
-  // console.log("ADMIN DEBUG", {
-  //   uid: user?.uid,
-  //   isAdmin,
-  //   loading,
-  // });
-  // console.log(user)
+
   if (!isAdmin) {
     return (
       <div className="flex flex-col h-[calc(100vh-4rem)] items-center justify-center text-center p-4">
