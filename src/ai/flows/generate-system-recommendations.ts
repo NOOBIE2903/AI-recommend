@@ -50,7 +50,7 @@ Current Metrics:
 - Recommendation Success Rate: {{{successRate}}}%
 - Simulated Server Load: {{{serverLoad}}}%
 
-Based on these metrics, provide 3-4 concise, actionable, and technical recommendations. For each recommendation, provide a title, a brief description of the implementation, and categorize it into one of the following: 'Caching', 'Database', 'Model Optimization', or 'Infrastructure'. Focus on high-impact solutions relevant to the current performance bottleneck. Do not suggest client-side changes.`,
+Based on these metrics, provide 3-4 concise, actionable, and technical recommendations. For each recommendation, provide a title, a brief description of the implementation, and categorize it into one of the following: 'Caching', 'Database', 'Model Optimization', 'Infrastructure'. Focus on high-impact solutions relevant to the current performance bottleneck. Do not suggest client-side changes.`,
 });
 
 const generateSystemRecommendationsFlow = ai.defineFlow(
@@ -61,3 +61,6 @@ const generateSystemRecommendationsFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
+    return output!;
+  }
+);
