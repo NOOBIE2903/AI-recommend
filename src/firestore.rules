@@ -41,7 +41,8 @@ service cloud.firestore {
     //-------------------------------------------------------------------------
     match /user_interactions/{interactionId} {
       // Any authenticated user can create, read, and list interactions.
-      allow read, write: if isSignedIn();
+      allow write: if isSignedIn();
+      allow read: if isSignedIn();
     }
     
     //-------------------------------------------------------------------------
@@ -49,9 +50,11 @@ service cloud.firestore {
     //-------------------------------------------------------------------------
     match /analytics_events/{eventId} {
       // Admins can read the events for the dashboard.
-      // Any signed-in user can write events.
       allow read: if isAdmin();
-      allow write: if isSignedIn();
+      // Any signed-in user can create events.
+      allow create: if isSignedIn();
+      // No one can update or delete events to ensure data integrity.
+      allow update, delete: if false;
     }
     
     //-------------------------------------------------------------------------
@@ -71,12 +74,12 @@ service cloud.firestore {
         // A user can write to their own presence document.
         allow write: if isOwner(userId);
         // Any authenticated user (specifically admins for the dashboard) can read/list presence.
-        allow read, list: if isSignedIn();
+        allow read, list: if isAdmin();
     }
     
     //-------------------------------------------------------------------------
     // Admin-Only Rules (These remain secure)
-    //------------------------------------------------R-------------------------
+    //-------------------------------------------------------------------------
     match /admin/{docId} {
       allow read, write: if isAdmin();
     }
