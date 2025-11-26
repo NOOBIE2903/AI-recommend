@@ -1,6 +1,6 @@
 'use client';
 
-import { SlidersHorizontal, Users, Timer, Activity, Download, FileUp } from 'lucide-react';
+import { SlidersHorizontal, Users, Timer, Activity, FileUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -19,7 +19,6 @@ const SimulatorControls = () => {
     startSimulation,
     stopSimulation,
     resetSimulation,
-    exportData,
     setScenario,
     loadCsvData,
     interactionCount,
@@ -79,11 +78,6 @@ const SimulatorControls = () => {
           <Button onClick={startSimulation} disabled={isRunning} className="flex-grow sm:flex-grow-0">Start Simulation</Button>
           <Button onClick={stopSimulation} disabled={!isRunning} variant="destructive" className="flex-grow sm:flex-grow-0">Stop Simulation</Button>
           <Button onClick={resetSimulation} variant="secondary" className="flex-grow sm:flex-grow-0">Reset</Button>
-          <div className="flex-1"></div>
-          <Button onClick={exportData} variant="outline">
-            <Download className="mr-2 h-4 w-4" />
-            Export Data
-          </Button>
         </div>
       </CardContent>
     </Card>
