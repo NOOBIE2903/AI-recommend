@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -14,8 +13,7 @@ import {
 import { generateProductRecommendations } from '@/ai/flows/generate-product-recommendations';
 import { Skeleton } from '../ui/skeleton';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, limit, serverTimestamp } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 const RecommendationsCarousel = () => {
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
@@ -55,17 +53,6 @@ const RecommendationsCarousel = () => {
         };
 
         const result = await generateProductRecommendations(input);
-
-        // Log analytics event to Firestore
-        if (firestore) {
-          const analyticsEventsRef = collection(firestore, 'analytics_events');
-          addDocumentNonBlocking(analyticsEventsRef, {
-            type: 'recommendation',
-            latency: result.latency,
-            success: result.success,
-            timestamp: serverTimestamp(),
-          });
-        }
         
         const recommendedNames: string[] = JSON.parse(result.recommendations);
         

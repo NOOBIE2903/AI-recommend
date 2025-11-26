@@ -1,10 +1,9 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Skeleton } from '../ui/skeleton';
-import { useAnalytics } from '@/services/analytics-provider';
-import type { AnalyticsData } from '@/services/analytics-provider';
+import { useAnalyticsSimulation } from '@/services/analytics-simulation-service';
+import type { AnalyticsData } from '@/services/analytics-simulation-service';
 
 type MetricType = keyof AnalyticsData;
 
@@ -16,7 +15,7 @@ type StatsCardProps = {
 };
 
 const StatsCard = ({ title, icon, metric, unit = '' }: StatsCardProps) => {
-  const { data, loading } = useAnalytics();
+  const { data, isRunning } = useAnalyticsSimulation();
   const value = data && metric in data ? data[metric] : null;
 
   const displayValue = () => {
@@ -30,6 +29,8 @@ const StatsCard = ({ title, icon, metric, unit = '' }: StatsCardProps) => {
     return `${Math.round(value).toLocaleString()}${unit}`;
   };
 
+  const hasStarted = data.latencyHistory.length > 0;
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -37,15 +38,15 @@ const StatsCard = ({ title, icon, metric, unit = '' }: StatsCardProps) => {
         {icon}
       </CardHeader>
       <CardContent>
-        {loading && value === null ? (
-            <Skeleton className="h-8 w-1/2" />
+        {!hasStarted ? (
+            <div className="text-2xl font-bold font-headline">N/A</div>
         ) : (
             <div className="text-2xl font-bold font-headline">
                 {displayValue()}
             </div>
         )}
         <p className="text-xs text-muted-foreground pt-1">
-          {loading && value === null ? 'Loading...' : 'Based on the last 50 interactions'}
+          {isRunning ? 'Simulation running...' : 'Simulation stopped'}
         </p>
       </CardContent>
     </Card>
