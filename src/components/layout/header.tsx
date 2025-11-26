@@ -6,9 +6,12 @@ import { ShoppingBag, Home, LayoutDashboard } from 'lucide-react';
 import UserNav from './user-nav';
 import { useAuth } from '@/hooks/use-auth';
 import CartSheet from '../cart/cart-sheet';
+import { usePathname } from 'next/navigation';
 
 const Header = () => {
   const { isAdmin } = useAuth();
+  const pathname = usePathname();
+  const isAdminPage = pathname === '/admin';
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -39,7 +42,7 @@ const Header = () => {
         </nav>
         <div className="flex flex-1 items-center justify-end space-x-4">
           <UserNav />
-          <CartSheet />
+          {!isAdminPage && <CartSheet />}
         </div>
       </div>
     </header>
