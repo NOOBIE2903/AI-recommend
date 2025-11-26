@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useAnalyticsSimulation } from '@/services/analytics-simulation-service';
 import { generateSystemRecommendations, type GenerateSystemRecommendationsOutput } from '@/ai/flows/generate-system-recommendations';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +15,7 @@ const categoryIcons = {
 };
 
 const RecommendationSuggestions = () => {
-    const { data } = useAnalyticsSimulation();
+    const { data, isRunning } = useAnalyticsSimulation();
     const { successRate, activeUsers, avgLatency, serverLoad } = data;
     const [suggestions, setSuggestions] = useState<GenerateSystemRecommendationsOutput['suggestions']>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -23,40 +23,58 @@ const RecommendationSuggestions = () => {
 
     const SUCCESS_RATE_THRESHOLD = 95;
 
-    const debouncedFetchSuggestions = useMemo(() => {
-        let timeoutId: NodeJS.Timeout;
-        return () => {
-            clearTimeout(timeoutId);
-            timeoutId = setTimeout(async () => {
-                if (successRate < SUCCESS_RATE_THRESHOLD) {
-                    setIsLoading(true);
-                    setError(null);
-                    try {
-                        const result = await generateSystemRecommendations({
-                            activeUsers,
-                            avgLatency,
-                            successRate,
-                            serverLoad,
-                        });
-                        setSuggestions(result.suggestions);
-                    } catch (err) {
-                        console.error('Error fetching suggestions:', err);
-                        setError('Failed to load AI recommendations. Please try again later.');
-                        setSuggestions([]);
-                    } finally {
-                        setIsLoading(false);
-                    }
-                } else {
-                    setSuggestions([]);
-                }
-            }, 1000); // 1-second debounce
-        };
-    }, [successRate, activeUsers, avgLatency, serverLoad]);
-
     useEffect(() => {
-        debouncedFetchSuggestions();
-    }, [debouncedFetchSuggestions]);
-    
+        // This function will be called when the `isRunning` state changes.
+        const fetchSuggestions = async () => {
+            // Only run if the simulation has just stopped and the success rate is low.
+            if (!isRunning && successRate > 0 && successRate < SUCCESS_RATE_THRESHOLD) {
+                setIsLoading(true);
+                setError(null);
+                try {
+                    const result = await generateSystemRecommendations({
+                        activeUsers,
+                        avgLatency,
+                        successRate,
+                        serverLoad,
+                    });
+                    setSuggestions(result.suggestions);
+                } catch (err) {
+                    console.error('Error fetching suggestions:', err);
+                    setError('Failed to load AI recommendations. Please try again later.');
+                    setSuggestions([]);
+                } finally {
+                    setIsLoading(false);
+                }
+            } else if (isRunning) {
+                // Clear suggestions when a new simulation starts
+                setSuggestions([]);
+                setError(null);
+            }
+        };
+
+        fetchSuggestions();
+        // We only want this effect to re-run when `isRunning` changes.
+    }, [isRunning]);
+
+    const getCardDescription = () => {
+        if (isRunning) {
+            return 'Simulation in progress. Suggestions will be generated when it stops.';
+        }
+        if (successRate === 100 && avgLatency > 0) {
+             return 'System is healthy. No suggestions at this time.';
+        }
+        if (suggestions.length > 0) {
+            return 'Success rate is low. Here are some suggestions to improve performance.';
+        }
+        if (isLoading) {
+            return 'Simulation stopped. Analyzing final metrics...';
+        }
+        if (error) {
+            return 'An error occurred while generating suggestions.';
+        }
+        return 'Run a simulation to generate performance suggestions.';
+    };
+
     return (
         <Card className="h-full">
             <CardHeader>
@@ -65,9 +83,7 @@ const RecommendationSuggestions = () => {
                     AI-Powered Suggestions
                 </CardTitle>
                 <CardDescription>
-                    {successRate >= SUCCESS_RATE_THRESHOLD
-                        ? 'System is healthy. No suggestions at this time.'
-                        : 'Success rate is low. Here are some suggestions to improve performance.'}
+                    {getCardDescription()}
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -98,9 +114,14 @@ const RecommendationSuggestions = () => {
                         ))}
                     </div>
                 )}
-                 {!isLoading && !error && suggestions.length === 0 && successRate < SUCCESS_RATE_THRESHOLD && (
+                 {!isLoading && !error && suggestions.length === 0 && !isRunning && avgLatency > 0 && (
                      <div className="text-center text-muted-foreground py-8">
-                        No suggestions generated. The system may be under extreme load.
+                        {successRate >= SUCCESS_RATE_THRESHOLD ? 'System performed well under load.' : 'No suggestions generated.'}
+                    </div>
+                 )}
+                  {!isRunning && avgLatency === 0 && (
+                     <div className="text-center text-muted-foreground py-8">
+                        Start a simulation to see suggestions.
                     </div>
                  )}
             </CardContent>
