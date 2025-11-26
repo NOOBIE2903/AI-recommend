@@ -1,7 +1,8 @@
+
 'use client';
 
-import { Activity, Server, Timer, Users } from 'lucide-react';
-import { LatencyChart, LoadChart } from './charts';
+import { Activity, Timer } from 'lucide-react';
+import { LatencyChart } from './charts';
 import StatsCard from './stats-card';
 import { AnalyticsProvider } from '@/services/analytics-provider';
 import { RealtimeUsersStatsCard } from './realtime-users-stats-card';
@@ -13,12 +14,12 @@ const AnalyticsDashboard = () => {
         <h1 className="text-3xl font-bold font-headline mb-8">
             Real-time Analytics
         </h1>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-8">
             <RealtimeUsersStatsCard />
             <StatsCard
-            title="Recommendation Latency"
+            title="Avg. Recommendation Latency"
             icon={<Timer className="h-4 w-4 text-muted-foreground" />}
-            metric="latency"
+            metric="avgLatency"
             unit="ms"
             />
             <StatsCard
@@ -27,16 +28,9 @@ const AnalyticsDashboard = () => {
             metric="successRate"
             unit="%"
             />
-            <StatsCard
-            title="Server Load"
-            icon={<Server className="h-4 w-4 text-muted-foreground" />}
-            metric="serverLoad"
-            unit="%"
-            />
         </div>
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-8 md:grid-cols-1">
             <LatencyChart />
-            <LoadChart />
         </div>
         </div>
     </AnalyticsProvider>

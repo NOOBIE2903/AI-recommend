@@ -14,7 +14,8 @@ import {
 import { generateProductRecommendations } from '@/ai/flows/generate-product-recommendations';
 import { Skeleton } from '../ui/skeleton';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { collection, query, where, getDocs, limit, serverTimestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const RecommendationsCarousel = () => {
   const [recommendedProducts, setRecommendedProducts] = useState<Product[]>([]);
@@ -33,16 +34,14 @@ const RecommendationsCarousel = () => {
           const interactionsQuery = query(
             collection(firestore, 'user_interactions'),
             where('userId', '==', user.uid),
-            limit(50) // Fetch latest 50, we will sort on client
+            limit(20)
           );
           
           const snapshot = await getDocs(interactionsQuery);
           if (!snapshot.empty) {
             const interactions = snapshot.docs.map(doc => doc.data());
-            // Sort on the client side
-            interactions.sort((a, b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0));
             
-            interactionData = interactions.slice(0, 20) // Use top 20 for the prompt
+            interactionData = interactions
               .map(data => {
                 return `${data.interactionType} on product ${data.productId}`;
               })
@@ -56,22 +55,32 @@ const RecommendationsCarousel = () => {
         };
 
         const result = await generateProductRecommendations(input);
+
+        // Log analytics event to Firestore
+        if (firestore) {
+          const analyticsEventsRef = collection(firestore, 'analytics_events');
+          addDocumentNonBlocking(analyticsEventsRef, {
+            type: 'recommendation',
+            latency: result.latency,
+            success: result.success,
+            timestamp: serverTimestamp(),
+          });
+        }
+        
         const recommendedNames: string[] = JSON.parse(result.recommendations);
         
         const filteredProducts = allProducts.filter(p => recommendedNames.includes(p.name));
         
-        // If AI gives fewer than expected, fill with other products
         const finalProducts = [...filteredProducts];
         if (finalProducts.length < 5) {
           const otherProducts = allProducts.filter(p => !recommendedNames.includes(p.name));
           finalProducts.push(...otherProducts.slice(0, 5 - finalProducts.length));
         }
 
-        setRecommendedProducts(finalProducts.slice(0, 8)); // show up to 8 recommendations
+        setRecommendedProducts(finalProducts.slice(0, 8));
 
       } catch (error) {
         console.error('Failed to get recommendations:', error);
-        // Fallback to showing some popular products
         const allProducts = await getProducts();
         setRecommendedProducts(allProducts.sort((a,b) => b.rating - a.rating).slice(0, 8));
       } finally {

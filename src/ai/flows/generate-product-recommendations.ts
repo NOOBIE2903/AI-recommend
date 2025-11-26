@@ -33,6 +33,8 @@ const GenerateProductRecommendationsOutputSchema = z.object({
     .describe(
       'A string containing a list of recommended products, formatted as a JSON array of product names.'
     ),
+  latency: z.number().describe('The time taken to generate the recommendations in milliseconds.'),
+  success: z.boolean().describe('Whether the recommendation generation was successful.'),
 });
 export type GenerateProductRecommendationsOutput = z.infer<
   typeof GenerateProductRecommendationsOutputSchema
@@ -47,7 +49,13 @@ export async function generateProductRecommendations(
 const prompt = ai.definePrompt({
   name: 'generateProductRecommendationsPrompt',
   input: {schema: GenerateProductRecommendationsInputSchema},
-  output: {schema: GenerateProductRecommendationsOutputSchema},
+  output: {schema: z.object({
+    recommendations: z
+    .string()
+    .describe(
+      'A string containing a list of recommended products, formatted as a JSON array of product names.'
+    )})
+  },
   prompt: `You are a product recommendation expert. Based on the user's recent interaction history and the full product catalog, you will provide 5-8 personalized product recommendations.
 
 Analyze the user's recent interactions to understand their interests. Pay attention to viewed products and items added to the cart. Recommend products that are similar or complementary to what they've shown interest in.
@@ -66,7 +74,23 @@ const generateProductRecommendationsFlow = ai.defineFlow(
     outputSchema: GenerateProductRecommendationsOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const startTime = Date.now();
+    try {
+      const {output} = await prompt(input);
+      const endTime = Date.now();
+      return {
+        recommendations: output!.recommendations,
+        latency: endTime - startTime,
+        success: true,
+      };
+    } catch (error) {
+      const endTime = Date.now();
+      console.error('Recommendation flow failed:', error);
+      return {
+        recommendations: '[]',
+        latency: endTime - startTime,
+        success: false,
+      };
+    }
   }
 );
