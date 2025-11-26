@@ -49,9 +49,8 @@ service cloud.firestore {
     // Analytics Events Rules
     //-------------------------------------------------------------------------
     match /analytics_events/{eventId} {
-      // Admins can read the events for the dashboard.
+      // Admins can read events, any signed-in user can create them.
       allow read: if isAdmin();
-      // Any signed-in user can create events.
       allow create: if isSignedIn();
       // No one can update or delete events to ensure data integrity.
       allow update, delete: if false;
