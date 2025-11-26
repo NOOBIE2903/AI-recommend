@@ -1,13 +1,15 @@
 'use client';
 
-import { SlidersHorizontal, Users, Timer, Activity, Download } from 'lucide-react';
+import { SlidersHorizontal, Users, Timer, Activity, Download, FileUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Input } from '@/components/ui/input';
 import { LatencyChart, LoadChart } from './charts';
 import StatsCard from './stats-card';
 import { AnalyticsSimulationProvider, useAnalyticsSimulation } from '@/services/analytics-simulation-service';
+import { useRef } from 'react';
 
 const SimulatorControls = () => {
   const {
@@ -19,7 +21,19 @@ const SimulatorControls = () => {
     resetSimulation,
     exportData,
     setScenario,
+    loadCsvData,
+    interactionCount,
   } = useAnalyticsSimulation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      loadCsvData(file);
+    }
+  };
+  
+  const triggerFileSelect = () => fileInputRef.current?.click();
 
   return (
     <Card>
@@ -30,23 +44,36 @@ const SimulatorControls = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="active-users">Active Users: {activeUsers.toLocaleString()}</Label>
-            <Slider
-              id="active-users"
-              min={0}
-              max={10000}
-              step={100}
-              value={[activeUsers]}
-              onValueChange={(value) => setActiveUsers(value[0])}
-            />
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <Button variant="outline" onClick={() => setScenario('low')}>Low Load</Button>
-            <Button variant="outline" onClick={() => setScenario('medium')}>Medium Load</Button>
-            <Button variant="outline" onClick={() => setScenario('high')}>High Load</Button>
-          </div>
+        <div className="grid md:grid-cols-2 gap-6">
+            <div>
+                <Label htmlFor="active-users">Abstract User Load: {activeUsers.toLocaleString()}</Label>
+                <Slider
+                id="active-users"
+                min={0}
+                max={10000}
+                step={100}
+                value={[activeUsers]}
+                onValueChange={(value) => setActiveUsers(value[0])}
+                />
+                <CardDescription className="text-xs pt-2">Simulate a general user load. Overwritten if a CSV is loaded.</CardDescription>
+                 <div className="grid grid-cols-3 gap-2 pt-4">
+                    <Button variant="outline" onClick={() => setScenario('low')}>Low Load</Button>
+                    <Button variant="outline" onClick={() => setScenario('medium')}>Medium Load</Button>
+                    <Button variant="outline" onClick={() => setScenario('high')}>High Load</Button>
+                </div>
+            </div>
+             <div>
+                <Label>Load From CSV</Label>
+                <Card className="p-4 flex flex-col items-center justify-center border-dashed mt-2">
+                    <FileUp className="h-8 w-8 text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground mb-2">
+                        {interactionCount > 0 ? `${interactionCount} interactions loaded` : 'Upload a CSV file to simulate.'}
+                    </p>
+                    <Input type="file" accept=".csv" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                    <Button variant="outline" onClick={triggerFileSelect}>Select File</Button>
+                </Card>
+                 <CardDescription className="text-xs pt-2">CSV should have columns: productId, name, category, price, rating, user_interaction</CardDescription>
+            </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={startSimulation} disabled={isRunning} className="flex-grow sm:flex-grow-0">Start Simulation</Button>

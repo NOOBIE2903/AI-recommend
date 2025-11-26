@@ -5,6 +5,15 @@ import React, { createContext, useContext, useState, useMemo, useRef, useCallbac
 const SIMULATION_INTERVAL = 2000; // ms
 const HISTORY_LENGTH = 50; // Number of data points to show in charts
 
+type Interaction = {
+    productId: string;
+    name: string;
+    category: string;
+    price: number;
+    rating: number;
+    user_interaction: 'purchase' | 'view' | 'search' | 'add_to_cart' | 'click' | string;
+};
+
 export type AnalyticsData = {
   activeUsers: number;
   avgLatency: number;
@@ -25,6 +34,8 @@ type AnalyticsContextType = {
   resetSimulation: () => void;
   exportData: () => void;
   setScenario: (scenario: 'low' | 'medium' | 'high') => void;
+  loadCsvData: (file: File) => void;
+  interactionCount: number;
 };
 
 const AnalyticsContext = createContext<AnalyticsContextType | undefined>(undefined);
@@ -39,41 +50,74 @@ const initialData: AnalyticsData = {
     log: [],
 };
 
+const parseCsv = (csvText: string): Interaction[] => {
+    const lines = csvText.trim().split('\n');
+    const headers = lines[0].split(',').map(h => h.trim());
+    const interactions: Interaction[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim());
+        const interaction: any = {};
+        headers.forEach((header, index) => {
+            interaction[header] = values[index];
+        });
+        interactions.push(interaction as Interaction);
+    }
+    return interactions;
+};
+
 export const AnalyticsSimulationProvider = ({ children }: { children: React.ReactNode }) => {
   const [data, setData] = useState<AnalyticsData>(initialData);
   const [isRunning, setIsRunning] = useState(false);
   const [activeUsers, setActiveUsers] = useState(1000);
+  const [interactionData, setInteractionData] = useState<Interaction[]>([]);
+  const interactionIndexRef = useRef(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const simulateMetrics = useCallback((users: number) => {
+  const simulateMetrics = useCallback((users: number, interactions: Interaction[], index: number) => {
+    let currentUsers = users;
+    let baseLatency = 120;
+    
+    // If we have interaction data, use it to drive the simulation
+    if(interactions.length > 0) {
+        const interaction = interactions[index % interactions.length];
+        // Simulate higher latency for more "expensive" operations
+        switch(interaction.user_interaction) {
+            case 'purchase': baseLatency = 250; break;
+            case 'add_to_cart': baseLatency = 180; break;
+            case 'search': baseLatency = 200; break;
+            default: baseLatency = 120;
+        }
+        // Use the number of interactions to represent the user load
+        currentUsers = interactions.length;
+    }
+
     // --- Simulation Logic ---
-    const baseLatency = 120;
-    const baseLoad = 10;
-    const stressFactor = Math.pow(users / 1000, 2);
+    const stressFactor = Math.pow(currentUsers / 1000, 2);
 
     // Latency: increases non-linearly with users, with some random jitter
     let latency = baseLatency + (stressFactor * 200) + (Math.random() * 50);
-    if (users > 7000) {
-        latency += (users - 7000) * 0.2; // Sharply increase latency at high load
+    if (currentUsers > 7000) {
+        latency += (currentUsers - 7000) * 0.2; // Sharply increase latency at high load
     }
-     if (users > 9500) { // System gets overloaded
+     if (currentUsers > 9500) { // System gets overloaded
         latency = 2000 + Math.random() * 500; // Simulate timeouts
     }
 
 
     // Server Load: increases with users, capped at 100%
-    let load = baseLoad + (stressFactor * 50) + (Math.random() * 5);
+    let load = 10 + (stressFactor * 50) + (Math.random() * 5);
     load = Math.min(load, 100);
-     if (users > 9500) {
+     if (currentUsers > 9500) {
         load = 100;
     }
 
     // Success Rate: drops as the system gets stressed
     let successRate = 100;
-    if (users > 5000) {
-        successRate = 100 - (users - 5000) / 400;
+    if (currentUsers > 5000) {
+        successRate = 100 - (currentUsers - 5000) / 400;
     }
-     if (users > 9500) {
+     if (currentUsers > 9500) {
         successRate = 10 + Math.random() * 10; // High failure rate
     }
     successRate = Math.max(successRate, 0);
@@ -87,7 +131,7 @@ export const AnalyticsSimulationProvider = ({ children }: { children: React.Reac
 
         const newLogEntry = {
             timestamp: now.toISOString(),
-            activeUsers: users,
+            activeUsers: currentUsers,
             latency: parseFloat(latency.toFixed(2)),
             successRate: parseFloat(successRate.toFixed(2)),
             serverLoad: parseFloat(load.toFixed(2)),
@@ -100,7 +144,7 @@ export const AnalyticsSimulationProvider = ({ children }: { children: React.Reac
 
 
         return {
-            activeUsers: users,
+            activeUsers: currentUsers,
             avgLatency: avgLatency,
             successRate: successRate,
             serverLoad: load,
@@ -112,16 +156,26 @@ export const AnalyticsSimulationProvider = ({ children }: { children: React.Reac
 
   }, []);
 
+  const loadCsvData = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const text = e.target?.result as string;
+        if(text) {
+            const parsedData = parseCsv(text);
+            setInteractionData(parsedData);
+            setActiveUsers(parsedData.length); // Set active users based on CSV length
+            resetSimulation(false); // Reset stats but keep data
+        }
+    };
+    reader.readAsText(file);
+  };
+
   const startSimulation = () => {
     if (intervalRef.current) return;
     setIsRunning(true);
     intervalRef.current = setInterval(() => {
-        // Use a callback with setActiveUsers to get the latest state
-        // This is important because setInterval closes over the initial state
-        setActiveUsers(currentUsers => {
-            simulateMetrics(currentUsers);
-            return currentUsers; // Return the same users, as the slider is the source of truth
-        })
+        simulateMetrics(activeUsers, interactionData, interactionIndexRef.current);
+        interactionIndexRef.current += 1;
     }, SIMULATION_INTERVAL);
   };
 
@@ -133,10 +187,14 @@ export const AnalyticsSimulationProvider = ({ children }: { children: React.Reac
     setIsRunning(false);
   };
   
-  const resetSimulation = () => {
+  const resetSimulation = (fullReset = true) => {
     stopSimulation();
     setData(initialData);
-    setActiveUsers(1000);
+    interactionIndexRef.current = 0;
+    if (fullReset) {
+      setActiveUsers(1000);
+      setInteractionData([]);
+    }
   }
 
   const exportData = () => {
@@ -163,6 +221,7 @@ export const AnalyticsSimulationProvider = ({ children }: { children: React.Reac
   }
 
   const setScenario = (scenario: 'low' | 'medium' | 'high') => {
+    setInteractionData([]); // Clear CSV data when setting a scenario
     switch(scenario) {
         case 'low':
             setActiveUsers(500);
@@ -186,8 +245,10 @@ export const AnalyticsSimulationProvider = ({ children }: { children: React.Reac
     stopSimulation,
     resetSimulation,
     exportData,
-    setScenario
-  }), [data, isRunning, activeUsers, simulateMetrics]);
+    setScenario,
+    loadCsvData,
+    interactionCount: interactionData.length
+  }), [data, isRunning, activeUsers, interactionData, simulateMetrics]);
 
   return (
     <AnalyticsContext.Provider value={value}>
